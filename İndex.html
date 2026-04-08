@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valorant Underground Vitrini</title>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Arial Black', sans-serif; background: #000; color: white; }
+        
+        /* GİRİŞ EKRANI */
+        #start-screen {
+            position: fixed; inset: 0; background: url('https://wallpaperaccess.com/full/1151125.jpg') center/cover;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; cursor: pointer;
+        }
+        .main-logo { font-size: 4rem; font-style: italic; color: #f2ff00; text-shadow: 4px 4px #000; text-align: center; }
+        .press-start { font-size: 1.5rem; animation: blink 1s infinite; margin-top: 20px; }
+
+        /* ANA GARAJ */
+        .garage-bg { display: flex; height: 100vh; background: radial-gradient(circle, #1a1a1a 0%, #000 80%); }
+        
+        /* SOL MENÜ */
+        .side-menu { width: 20%; background: rgba(0,0,0,0.9); padding: 40px; border-right: 4px solid #f2ff00; transform: skewX(-5deg); z-index: 10; transition: all 0.5s; }
+        .menu-item { padding: 15px; margin: 10px 0; font-style: italic; cursor: pointer; transition: 0.3s; border-left: 0 solid #f2ff00; }
+        .menu-item:hover { border-left: 10px solid #f2ff00; padding-left: 25px; background: rgba(242, 255, 0, 0.1); }
+        .menu-item.active { background: #f2ff00; color: #000; }
+
+        /* AJAN ALANI */
+        .agent-stage { flex: 1; display: flex; justify-content: center; align-items: flex-end; position: relative; overflow: hidden; }
+        #agent-img { height: 90%; z-index: 5; filter: drop-shadow(0 0 25px rgba(242, 255, 0, 0.5)); transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s; }
+        .ground-neon { position: absolute; bottom: 0; width: 100%; height: 150px; background: radial-gradient(ellipse at bottom, rgba(242, 255, 0, 0.3), transparent); }
+
+        /* SAĞ PANEL */
+        .stats-panel { width: 25%; background: rgba(0,0,0,0.85); padding: 40px; border-left: 4px solid #f2ff00; z-index: 10; display: flex; flex-direction: column; justify-content: center; }
+        .bar-outer { background: #111; height: 12px; margin: 10px 0 25px; border: 1px solid #333; position: relative; overflow: hidden; }
+        .bar-inner { background: #f2ff00; height: 100%; box-shadow: 0 0 15px #f2ff00; width: 0%; transition: width 1.5s cubic-bezier(0.1, 0, 0.1, 1); }
+        
+        label { font-size: 0.8rem; letter-spacing: 2px; color: #f2ff00; font-style: italic; }
+
+        /* LOADING EKRANI */
+        #loading-overlay {
+            position: fixed; inset: 0; background: #000; z-index: 3000; display: none;
+            justify-content: center; align-items: center;
+        }
+        .load-bar-box { width: 300px; border: 2px solid #f2ff00; padding: 4px; }
+        .load-bar-fill { height: 10px; background: #f2ff00; width: 0%; }
+
+        @keyframes blink { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+        /* MOBİL UYUMLULUK */
+        @media (max-width: 768px) {
+            body, html { overflow-y: auto; }
+            .garage-bg { flex-direction: column; height: auto; }
+            .side-menu, .stats-panel { width: 100%; transform: none; border: none; padding: 30px; box-sizing: border-box; }
+            .side-menu { order: 2; border-top: 2px solid #f2ff00; }
+            .agent-stage { height: 60vh; min-height: 400px; order: 1; }
+            .stats-panel { order: 3; border-top: 2px solid #f2ff00; }
+            #agent-img { height: 80%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" onclick="initGarage()">
+        <h1 class="main-logo">VALORANT<br><span>UNDERGROUND 2</span></h1>
+        <div class="press-start">BAŞLAMAK İÇİN TIKLA</div>
+    </div>
+
+    <div id="loading-overlay">
+        <div style="text-align: center;">
+            <div id="load-text" style="color:#f2ff00; font-style:italic; font-weight:bold; margin-bottom:10px; letter-spacing:3px;">PARÇALAR YÜKLENİYOR...</div>
+            <div class="load-bar-box"><div id="load-fill" class="load-bar-fill"></div></div>
+        </div>
+    </div>
+
+    <div class="garage-bg">
+        <div class="side-menu">
+            <h2 style="color:#f2ff00; font-style:italic; border-bottom: 2px solid #f2ff00; padding-bottom:10px;">ANA MENÜ</h2>
+            <div class="menu-item active">GARAJ (VİTRİN)</div>
+            <div class="menu-item">PERFORMANS</div>
+            <div class="menu-item">MODİFİYE</div>
+            <div class="menu-item">AYARLAR</div>
+        </div>
+
+        <div class="agent-stage">
+            <img id="agent-img" src="" alt="">
+            <div class="ground-neon"></div>
+        </div>
+
+        <div class="stats-panel">
+            <div style="margin-bottom: 30px;">
+                <h1 id="agent-name" style="font-style:italic; font-size: 3rem; margin:0; line-height:1;">JETT</h1>
+                <p id="agent-role" style="color:#f2ff00; margin:5px 0; letter-spacing:2px; font-size:0.9rem; font-weight:bold;">DÜELLOCU</p>
+            </div>
+            
+            <label>HAREKET KABİLİYETİ</label>
+            <div class="bar-outer"><div id="move-bar" class="bar-inner"></div></div>
+            
+            <label>TAKTIKSEL GÜÇ</label>
+            <div class="bar-outer"><div id="power-bar" class="bar-inner"></div></div>
+
+            <label>ZORLUK SEVİYESİ</label>
+            <div class="bar-outer"><div id="diff-bar" class="bar-inner"></div></div>
+            
+            <button onclick="changeAgent()" style="width:100%; padding:20px; background:#f2ff00; border:none; font-weight:bold; cursor:pointer; margin-top:20px; font-family: 'Arial Black', sans-serif; transition: 0.3s; clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%);">SONRAKİ AJAN</button>
+        </div>
+    </div>
+
+    <script>
+        let agents = [];
+        let currentIndex = 0;
+        const voice = new Audio();
+
+        async function fetchAgents() {
+            try {
+                const res = await fetch("https://valorant-api.com/v1/agents?isPlayableCharacter=true&language=tr-TR");
+                const data = await res.json();
+                agents = data.data;
+                updateUI();
+            } catch (err) { console.error("API Hatası:", err); }
+        }
+
+        function initGarage() {
+            document.getElementById('start-screen').style.display = 'none';
+            fetchAgents();
+        }
+
+        function updateUI() {
+            if (agents.length === 0) return;
+            const agent = agents[currentIndex];
+            
+            // Görsel ve Metin Güncelleme
+            const img = document.getElementById('agent-img');
+            img.style.opacity = '0';
+            img.style.transform = 'scale(0.8) skewX(10deg)';
+            
+            setTimeout(() => {
+                img.src = agent.fullPortrait;
+                document.getElementById('agent-name').innerText = agent.displayName.toUpperCase();
+                document.getElementById('agent-role').innerText = agent.role.displayName.toUpperCase();
+                img.style.opacity = '1';
+                img.style.transform = 'scale(1) skewX(0deg)';
+                
+                // Dinamik Bar Hesaplama
+                updateBars(agent.role.displayName);
+            }, 300);
+
+            // Ses
+            if(agent.voiceLine && agent.voiceLine.mediaList[0]) {
+                voice.src = agent.voiceLine.mediaList[0].wave;
+                voice.play().catch(() => {});
+            }
+        }
+
+        function updateBars(role) {
+            // Role göre baz puanlar belirle (Profesyonel hissettiren rastgelelik)
+            let moveBase = role === "Düellocu" ? 80 : 40;
+            let powerBase = role === "Kontrol Uzmanı" ? 85 : 50;
+            
+            const moveVal = Math.floor(Math.random() * 20) + moveBase;
+            const powerVal = Math.floor(Math.random() * 20) + powerBase;
+            const diffVal = Math.floor(Math.random() * 60) + 30;
+
+            document.getElementById('move-bar').style.width = moveVal + "%";
+            document.getElementById('power-bar').style.width = powerVal + "%";
+            document.getElementById('diff-bar').style.width = diffVal + "%";
+        }
+
+        function changeAgent() {
+            const overlay = document.getElementById('loading-overlay');
+            const fill = document.getElementById('load-fill');
+            const loadText = document.getElementById('load-text');
+            
+            const messages = ["MOTOR ISINIYOR...", "AJAN ÇAĞRILIYOR...", "EKİPMANLAR HAZIRLANIYOR...", "VİTRİN DÜZENLENİYOR..."];
+            loadText.innerText = messages[Math.floor(Math.random() * messages.length)];
+
+            overlay.style.display = 'flex';
+            fill.style.transition = 'none';
+            fill.style.width = '0%';
+            
+            setTimeout(() => {
+                fill.style.transition = 'width 0.5s linear';
+                fill.style.width = '100%';
+                setTimeout(() => {
+                    currentIndex = (currentIndex + 1) % agents.length;
+                    updateUI();
+                    overlay.style.display = 'none';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 500);
+            }, 50);
+        }
+    </script>
+</body>
+</html>
